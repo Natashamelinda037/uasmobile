@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#dc2626">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>P3K - Panduan Darurat</title>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Link ke CSS eksternal -->
+    <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- VIEW 1: HOME -->
+        <div id="home-view">
+            <header>
+                <h1><i class="ph ph-first-aid"></i> Panduan P3K</h1>
+                <p class="subtitle">Panduan Cepat Darurat Medis</p>
+            </header>
+
+            <a href="tel:118" class="sos-btn">
+                <div>
+                    <h2>DARURAT?</h2>
+                    <p>Hubungi Ambulans</p>
+                </div>
+                <span>CALL 118</span>
+            </a>
+
+            <input type="search" id="search-input" name="cari-panduan" class="search-box" placeholder="Cari gejala (misal: merah, darah)..." autocomplete="off">
+
+            <h2 class="section-title"><i class="ph ph-list-dashes"></i> Semua Panduan</h2>
+            <div id="p3k-list"></div>
+
+            <div class="firebase-status" id="fb-status">Menyimpan data secara lokal...</div>
+        </div>
+
+        <!-- VIEW 2: TERSIMPAN -->
+        <div id="records-view" style="display: none;">
+            <header>
+                <h1><i class="ph ph-bookmark-simple"></i> Tersimpan</h1>
+                <p class="subtitle">Akses cepat panduan favorit</p>
+            </header>
+
+            <div class="records-header">
+                <h2>Panduan yang Disimpan</h2>
+                <p>Referensi cepat untuk riwayat medis keluarga</p>
+            </div>
+
+            <div id="records-list"></div>
+            <div class="firebase-status" id="fb-status-records">Menyimpan data secara lokal...</div>
+        </div>
+
+        <!-- VIEW 3: KONTAK DARURAT -->
+        <div id="contact-view" style="display: none;">
+            <header>
+                <h1><i class="ph ph-phone-call"></i> Kontak Darurat</h1>
+                <p class="subtitle">Nomor penting keluarga & dokter</p>
+            </header>
+            <button class="sos-btn" onclick="openContactModal()" style="background: #2563eb;">
+                <div><h2>TAMBAH KONTAK</h2><p>Simpan nomor darurat</p></div>
+                <span><i class="ph ph-plus"></i></span>
+            </button>
+            <div id="contact-list"></div>
+            <div class="firebase-status" id="fb-status-contact">Menyimpan data secara lokal...</div>
+        </div>
+
+        <!-- VIEW 4: RIWAYAT TIMER -->
+        <div id="history-view" style="display: none;">
+            <header>
+                <h1><i class="ph ph-clock-counter-clockwise"></i> Riwayat Kejadian</h1>
+                <p class="subtitle">Catatan durasi untuk ditunjukkan ke dokter</p>
+            </header>
+            <div class="records-header" style="background: linear-gradient(135deg, #059669, #047857);">
+                <h2>Catatan Medis</h2>
+                <p>Data durasi kejadian (kejang, pingsan, dll)</p>
+            </div>
+            <div id="history-list"></div>
+            <div class="firebase-status" id="fb-status-history">Menyimpan data secara lokal...</div>
+        </div>
+
+        <!-- VIEW 5: AKUN (DIPINDAHKAN KE DALAM APP-CONTAINER) -->
+        <div id="account-view" style="display: none;">
+            <header>
+                <h1><i class="ph ph-user"></i> Akun Saya</h1>
+                <p class="subtitle">Kelola akun & sinkronisasi data</p>
+            </header>
+
+            <div class="records-header">
+                <h2>Akun</h2>
+                <p>Masuk untuk mencadangkan data ke Cloud</p>
+            </div>
+
+            <div id="acc-guest">
+                <input type="email" id="acc-email-input" class="contact-input" placeholder="Email" autocomplete="username">
+                <input type="password" id="acc-pass-input" class="contact-input" placeholder="Password (minimal 6 karakter)" autocomplete="current-password">
+                <button class="sos-btn" style="justify-content:center; margin-bottom:12px;" onclick="authLogin()">Masuk</button>
+                <button class="btn-register" onclick="authRegister()">Buat Akun Baru</button>
+                <p style="text-align:center; margin-top:16px;">
+                    <a href="#" style="color:#2563eb; font-size:14px;" onclick="authResetPassword(); return false;">Lupa password?</a>
+                </p>
+            </div>
+
+            <div id="acc-user" style="display:none;">
+                <div class="contact-card" style="display:block;">
+                    <p class="subtitle" style="margin-bottom:4px;">Masuk sebagai</p>
+                    <h3 id="acc-user-email" style="font-size:16px; font-weight:bold; word-break:break-all; color:#111827;"></h3>
+                </div>
+                <button class="btn-logout" onclick="authLogout()">Keluar dari Akun</button>
+            </div>
+
+            <div class="firebase-status" id="acc-sync-info">Menyimpan data secara lokal...</div>
+        </div>
+
+        <!-- VIEW 6: DETAIL PANDUAN -->
+        <div id="detail-view" style="display: none;">
+            <img id="d-gambar" class="detail-img" src="" alt="Ilustrasi">
+            <div class="detail-header">
+                <h1 class="detail-title" id="d-judul"></h1>
+                <div class="detail-gejala">
+                    <strong>Gejala: </strong> <span id="d-gejala"></span>
+                </div>
+            </div>
+            
+            <!-- TOMBOL TIMER EMERGENCY -->
+            <button class="timer-emergency-btn" onclick="openTimerModal()">
+                <i class="ph ph-timer" style="font-size: 24px;"></i> MULAI MEDICAL TIMER
+            </button>
+
+            <h2 class="steps-title">Langkah Penanganan</h2>
+            <div id="d-langkah"></div>
+            <div class="disclaimer">
+                <strong><i class="ph ph-warning"></i> Penting:</strong>
+                <p>Panduan ini hanya untuk pertolongan pertama. Segera hubungi medis profesional jika kondisi memburuk.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOMBOL TIMER CEPAT (FAB) -->
+    <button class="fab-timer" onclick="openQuickTimer()" aria-label="Timer Cepat">
+        <i class="ph ph-timer"></i>
+    </button>
+
+    <!-- BOTTOM NAVIGATION (5 ITEM) -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchView('home')">
+            <i class="ph ph-house"></i><span>Home</span>
+        </button>
+        <button class="nav-item" onclick="switchView('records')">
+            <i class="ph ph-bookmark-simple"></i><span>Tersimpan</span>
+        </button>
+        <button class="nav-item" onclick="switchView('contact')">
+            <i class="ph ph-phone"></i><span>Kontak</span>
+        </button>
+        <button class="nav-item" onclick="switchView('history')">
+            <i class="ph ph-clock-counter-clockwise"></i><span>Riwayat</span>
+        </button>
+        <button class="nav-item" onclick="switchView('account')">
+            <i class="ph ph-user"></i><span>Akun</span>
+        </button>
+    </nav>
+
+    <!-- MODAL TIMER -->
+    <div class="modal-overlay" id="timerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Medical Timer</h3>
+                <button class="modal-close" onclick="closeTimerModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <p style="text-align: center; color: #6b7280; margin-bottom: 8px;" id="timer-context">Mencatat durasi kejadian</p>
+            <div class="timer-display" id="timerDisplay">00:00</div>
+            <div class="timer-actions">
+                <button class="timer-btn btn-start" id="timerStartBtn" onclick="startTimer()">Mulai</button>
+                <button class="timer-btn btn-stop" id="timerStopBtn" onclick="stopTimer()" disabled>Stop & Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONTAK -->
+    <div class="modal-overlay" id="contactModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Tambah Kontak Darurat</h3>
+                <button class="modal-close" onclick="closeContactModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <input type="text" id="contactNameInput" class="contact-input" placeholder="Nama (misal: Ibu, Dokter Andi)">
+            <input type="tel" id="contactPhoneInput" class="contact-input" placeholder="Nomor Telepon (misal: 0812...)">
+            <button class="sos-btn" onclick="saveContact()" style="margin-bottom: 0;">Simpan Kontak</button>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT RIWAYAT -->
+    <div class="modal-overlay" id="editHistoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Nama Kejadian</h3>
+                <button class="modal-close" onclick="closeEditHistoryModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <p style="text-align: center; color: #6b7280; margin-bottom: 16px;">Sesuaikan nama kejadian untuk catatan yang lebih akurat.</p>
+            <input type="text" id="editHistoryNameInput" class="contact-input" placeholder="Misal: Kejang demam, Jatuh dari tangga, dll">
+            <button class="sos-btn" onclick="saveEditHistory()" style="margin-bottom: 0; background: #2563eb;">Simpan Perubahan</button>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS (UNIVERSAL) -->
+    <div class="modal-overlay" id="deleteConfirmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Konfirmasi Hapus</h3>
+                <button class="modal-close" onclick="closeDeleteConfirmModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <p style="text-align: center; color: #6b7280; margin-bottom: 24px; font-size: 15px;" id="deleteConfirmText">Yakin ingin menghapus item ini? Tindakan ini tidak dapat dibatalkan.</p>
+            <div class="confirm-actions">
+                <button class="btn-cancel" onclick="closeDeleteConfirmModal()">Batal</button>
+                <button class="btn-confirm-delete" id="confirmDeleteBtn">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- SCRIPTS -->
+    <script src="cordova.js"></script>
+    <script src="js/panduan.js"></script>
+    <script src="js/index.js"></script>
+
+    <!-- Service Worker untuk Offline -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(error => console.log('SW gagal:', error));
+            });
+        }
+    </script>
+</body>
+</html>
